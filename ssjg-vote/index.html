@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>승승장구 사행시 투표</title>
+  <meta name="description" content="총 8명 참여 · 인당 3표 · 전원 투표 완료 시 결과 공개" />
+  <meta property="og:title" content="승승장구 사행시 투표 🏆" />
+  <meta property="og:description" content="8명 참여 · 인당 3표 선택 · 8명 모두 투표하면 1등이 공개됩니다!" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-ring: rgba(37, 99, 235, 0.18);
+      --gold-bg: #fffbeb;
+      --gold-border: #fcd34d;
+      --gold-text: #92400e;
+      --danger: #dc2626;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 28px 16px 120px; }
+    .header { text-align: center; margin-bottom: 24px; }
+    .badge-row {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 12px; font-size: 12px;
+      font-weight: 600; color: var(--text-secondary); margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+    .badge-dot.done { background: #f59e0b; }
+    h1 { margin: 0 0 8px; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+    .subtitle { margin: 0; font-size: 14px; color: var(--text-secondary); }
+    .status-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .status-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .status-label { font-size: 14px; font-weight: 700; color: var(--text); }
+    .status-count { font-size: 14px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 8px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #2563eb); border-radius: 999px; transition: width 0.4s ease; }
+    .progress-fill.complete { background: linear-gradient(90deg, #f59e0b, #eab308); }
+    .status-hint { margin-top: 8px; font-size: 12.5px; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .refresh-btn { background: none; border: none; color: var(--text-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 2px 6px; border-radius: 6px; font-family: inherit; }
+    .refresh-btn:hover { background: var(--surface-muted); color: var(--text); }
+    .admin-bar {
+      display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-sm);
+      padding: 12px 14px; margin-bottom: 16px; align-items: center; justify-content: space-between;
+      gap: 12px; font-size: 13px; color: #991b1b;
+    }
+    .admin-bar.visible { display: flex; }
+    .admin-reset-btn { background: var(--danger); color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+    .admin-reset-btn:hover { background: #b91c1c; }
+    .poem-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .poem-card {
+      position: relative; background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 18px 18px 16px; cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease, background-color 0.16s ease;
+      box-shadow: var(--shadow-sm); user-select: none;
+    }
+    .poem-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+    .poem-card.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px var(--primary-ring); }
+    .poem-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .poem-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .poem-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 8px; background: var(--surface-muted); color: var(--text-secondary); font-size: 12.5px; font-weight: 800; flex-shrink: 0; }
+    .poem-card.selected .poem-num { background: var(--primary); color: #ffffff; }
+    .poem-title { font-size: 15.5px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+    .check-circle { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-strong); background: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s ease; }
+    .poem-card.selected .check-circle { border-color: var(--primary); background: var(--primary); }
+    .check-circle svg { width: 14px; height: 14px; stroke: #ffffff; stroke-width: 3; fill: none; opacity: 0; transform: scale(0.7); transition: all 0.15s ease; }
+    .poem-card.selected .check-circle svg { opacity: 1; transform: scale(1); }
+    .lines { display: flex; flex-direction: column; gap: 7px; }
+    .line { display: flex; align-items: baseline; gap: 10px; font-size: 15px; color: var(--text); }
+    .syllable { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: #f1f5f9; color: #334155; font-size: 13.5px; font-weight: 800; flex-shrink: 0; }
+    .poem-card.selected .syllable { background: #dbeafe; color: #1d4ed8; }
+    .line-text { word-break: keep-all; line-height: 1.5; }
+    .line-empty { color: var(--text-muted); font-style: italic; font-size: 13.5px; }
+    .submit-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); z-index: 50;
+    }
+    .submit-inner { max-width: 720px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .selection-info { display: flex; flex-direction: column; gap: 2px; }
+    .selection-count { font-size: 14px; font-weight: 700; color: var(--text); }
+    .selection-count span { color: var(--primary); }
+    .selection-sub { font-size: 12px; color: var(--text-muted); }
+    .submit-btn {
+      background: var(--primary); color: #ffffff; border: none; border-radius: 12px;
+      padding: 13px 24px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease; white-space: nowrap;
+    }
+    .submit-btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .submit-btn:active:not(:disabled) { transform: scale(0.98); }
+    .submit-btn:disabled { background: #cbd5e1; color: #ffffff; cursor: not-allowed; }
+    .waiting-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px 22px; text-align: center; box-shadow: var(--shadow-sm); }
+    .waiting-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 14px; }
+    .waiting-title { margin: 0 0 8px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .waiting-desc { margin: 0 0 22px; font-size: 14.5px; color: var(--text-secondary); line-height: 1.6; }
+    .my-picks { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; text-align: left; margin-top: 20px; }
+    .my-picks-label { font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; }
+    .my-picks-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pick-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 600; color: var(--text); }
+    .winner-banner {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid var(--gold-border); border-radius: var(--radius);
+      padding: 24px 20px; text-align: center; margin-bottom: 20px; box-shadow: var(--shadow-md);
+    }
+    .winner-crown { font-size: 34px; line-height: 1; margin-bottom: 8px; }
+    .winner-kicker { font-size: 12.5px; font-weight: 800; color: var(--gold-text); letter-spacing: 0.02em; margin-bottom: 6px; }
+    .winner-names { font-size: 22px; font-weight: 800; color: #78350f; margin: 0 0 6px; letter-spacing: -0.02em; }
+    .winner-votes { font-size: 14px; font-weight: 700; color: var(--gold-text); }
+    .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+    .result-card.rank-1 { border: 1.5px solid var(--gold-border); background: #fffdf5; }
+    .result-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .result-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rank-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 28px; padding: 0 8px; border-radius: 8px; background: var(--surface-muted); color: var(--text-secondary); font-size: 13px; font-weight: 800; flex-shrink: 0; }
+    .rank-badge.r1 { background: #fef3c7; color: #92400e; }
+    .rank-badge.r2 { background: #e2e8f0; color: #334155; }
+    .rank-badge.r3 { background: #ffedd5; color: #9a3412; }
+    .result-vote-num { font-size: 15px; font-weight: 800; color: var(--primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .result-card.rank-1 .result-vote-num { color: #b45309; }
+    .result-bar-track { width: 100%; height: 7px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .result-bar-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.5s ease; }
+    .result-card.rank-1 .result-bar-fill { background: linear-gradient(90deg, #f59e0b, #eab308); }
+    .loading-box { text-align: center; padding: 60px 20px; color: var(--text-secondary); font-size: 14.5px; }
+    .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; margin: 0 auto 12px; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      background: #0f172a; color: #ffffff; padding: 11px 18px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 100; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hidden { display: none !important; }
+    @media (max-width: 480px) {
+      .container { padding: 20px 14px 116px; }
+      h1 { font-size: 22px; }
+      .poem-card { padding: 16px 15px 14px; }
+      .line { font-size: 14.5px; }
+      .submit-btn { padding: 12px 18px; font-size: 14.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+  <div class="container">
+    <div class="admin-bar" id="adminBar">
+      <span>관리자 모드 · 현재 <strong id="adminCount">0</strong>/8명 투표</span>
+      <button class="admin-reset-btn" id="adminResetBtn">투표 전체 초기화</button>
+    </div>
+    <header class="header">
+      <div class="badge-row">
+        <span class="badge-dot" id="statusDot"></span>
+        <span id="statusBadgeText">투표 진행 중</span>
+      </div>
+      <h1>승승장구 사행시 투표</h1>
+      <p class="subtitle">마음에 드는 작품 <strong>3개</strong>를 선택해 주세요 · 8명 전원 투표 시 결과 공개</p>
+    </header>
+    <section class="status-card">
+      <div class="status-top">
+        <span class="status-label">참여 현황 (익명)</span>
+        <span class="status-count" id="progressText">0 / 8명</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="status-hint">
+        <span id="statusHintText">8명이 모두 투표하면 결과가 자동으로 공개됩니다.</span>
+        <button class="refresh-btn" id="refreshBtn" type="button">↻ 새로고침</button>
+      </div>
+    </section>
+    <main id="app">
+      <div class="loading-box" id="loadingView">
+        <div class="spinner"></div>
+        <div>투표 현황을 불러오는 중입니다...</div>
+      </div>
+      <div class="poem-list hidden" id="voteView"></div>
+      <div class="waiting-card hidden" id="waitingView">
+        <div class="waiting-icon">✓</div>
+        <h2 class="waiting-title">투표가 완료되었습니다!</h2>
+        <p class="waiting-desc" id="waitingDesc">
+          다른 분들의 투표를 기다리고 있습니다.<br />
+          8명이 모두 투표하면 이 화면에서 바로 결과가 공개됩니다.
+        </p>
+        <div class="my-picks" id="myPicksBox">
+          <div class="my-picks-label">내가 선택한 3작품</div>
+          <div class="my-picks-list" id="myPicksList"></div>
+        </div>
+      </div>
+      <div class="hidden" id="resultsView">
+        <div class="winner-banner">
+          <div class="winner-crown">🏆</div>
+          <div class="winner-kicker" id="winnerKicker">최종 1위</div>
+          <h2 class="winner-names" id="winnerNames"></h2>
+          <div class="winner-votes" id="winnerVotes"></div>
+        </div>
+        <div id="resultsList"></div>
+      </div>
+    </main>
+  </div>
+  <div class="submit-bar hidden" id="submitBar">
+    <div class="submit-inner">
+      <div class="selection-info">
+        <div class="selection-count">선택한 작품 <span id="selectedCount">0</span> / 3</div>
+        <div class="selection-sub" id="selectionSub">서로 다른 3개 작품을 선택해 주세요</div>
+      </div>
+      <button class="submit-btn" id="submitBtn" type="button" disabled>투표 완료</button>
+    </div>
+  </div>
+  <script>
+    const POLL_KEY = "bpl_ssjg_vote_d9c2b19421a3e902";
+    const API_URL = `https://textdb.dev/api/data/${POLL_KEY}`;
+    const MAX_VOTERS = 8;
+    const PICKS_PER_VOTER = 3;
+    const STORAGE_TOKEN_KEY = `voter_token_${POLL_KEY}`;
+    const STORAGE_PICKS_KEY = `voter_picks_${POLL_KEY}`;
+
+    const POEMS = [
+      { id: 1, title: "김건일 작품", lines: [["승", "승장구할 내년을 위해"], ["승", "부수 하나 던집니다"], ["장", "황한 새해 소원은 필요없고"], ["구", '체적으로 딱 하나만 "민호야 이번엔 백만원 나도 주라"']] },
+      { id: 2, title: "최성원 작품", lines: [["승", "부하는 비피엘"], ["승", "리를 위해선"], ["장", "애물따윈 두렵지 않아"], ["구", "층빌딩 사옥 만들자!!"]] },
+      { id: 3, title: "호영훈 작품1 (대필 박현민)", lines: [["승", "리하는 비피엘"], ["승", "승장구까지"], ["장", "난아니고"], ["구", "일남음 ㅇㅇ"]] },
+      { id: 4, title: "호영훈 작품2 (대필 하영석)", lines: [["승", "질좀 나시겠어유"], ["승", "승장구하는 우리 회사때문에"], ["장", "차 업계 1등까지 할테니"], ["구", "경만 하셔유, 따라오지말고!"]] },
+      { id: 5, title: "박민호 작품", lines: [["승", "최성원 과장 힘든가봐요"], ["승", "돈이 없대요ㅠㅠ"], ["장", "현웅이 아버지한테 넘기고"], ["구", "저는 다음을 노릴께요ㅠ"]] },
+      { id: 6, title: "이건구 작품", lines: [["승", ""], ["승", ""], ["장", ""], ["구", ""]] },
+      { id: 7, title: "박현민 작품 (참가상)", lines: [["승", "이난다"], ["승", "이나"], ["장", "난하나"], ["구", "만해"]] },
+      { id: 8, title: "하영석 작품 (참가상)", lines: [["승", "질은 각자 달라도"], ["승", "부욕은 하나로 모아서"], ["장", "벽이란 장벽은 다 넘어버리고"], ["구", "름 위까지 올라가 보자고!!"]] }
+    ];
+
+    let selectedIds = new Set();
+    let pollData = { votes: {} };
+    let isSubmitting = false;
+    let pollTimer = null;
+    const $ = (id) => document.getElementById(id);
+
+    function getOrCreateToken() {
+      let token = localStorage.getItem(STORAGE_TOKEN_KEY);
+      if (!token) {
+        token = (window.crypto && crypto.randomUUID)
+          ? "v_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16)
+          : "v_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem(STORAGE_TOKEN_KEY, token);
+      }
+      return token;
+    }
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderLinesHtml(lines) {
+      return `<div class="lines">${lines.map(([syl, text]) => {
+        const content = text ? `<span class="line-text">${escapeHtml(text)}</span>` : `<span class="line-empty">(빈칸)</span>`;
+        return `<div class="line"><span class="syllable">${escapeHtml(syl)}</span>${content}</div>`;
+      }).join("")}</div>`;
+    }
+
+    async function fetchPollData() {
+      const res = await fetch(`${API_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("데이터를 불러오지 못했습니다.");
+      const raw = (await res.text()).trim();
+      if (!raw) return { votes: {} };
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.votes === "object" && parsed.votes !== null) return parsed;
+      } catch (e) {}
+      return { votes: {} };
+    }
+
+    async function savePollData(data) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error("투표 저장에 실패했습니다.");
+    }
+
+    function renderVoteCards() {
+      const container = $("voteView");
+      container.innerHTML = POEMS.map((poem) => {
+        const isSelected = selectedIds.has(poem.id);
+        return `
+          <article class="poem-card ${isSelected ? "selected" : ""}" data-id="${poem.id}" role="button" tabindex="0" aria-pressed="${isSelected}">
+            <div class="poem-header">
+              <div class="poem-title-wrap">
+                <span class="poem-num">${poem.id}</span>
+                <span class="poem-title">${escapeHtml(poem.title)}</span>
+              </div>
+              <span class="check-circle" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+            </div>
+            ${renderLinesHtml(poem.lines)}
+          </article>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".poem-card").forEach((card) => {
+        const toggle = () => {
+          if (isSubmitting) return;
+          const id = Number(card.dataset.id);
+          if (selectedIds.has(id)) {
+            selectedIds.delete(id);
+          } else {
+            if (selectedIds.size >= PICKS_PER_VOTER) {
+              showToast(`최대 ${PICKS_PER_VOTER}개 작품만 선택할 수 있습니다.`);
+              return;
+            }
+            selectedIds.add(id);
+          }
+          updateSelectionUI();
+        };
+        card.addEventListener("click", toggle);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+        });
+      });
+      updateSelectionUI();
+    }
+
+    function updateSelectionUI() {
+      document.querySelectorAll(".poem-card").forEach((card) => {
+        const sel = selectedIds.has(Number(card.dataset.id));
+        card.classList.toggle("selected", sel);
+        card.setAttribute("aria-pressed", String(sel));
+      });
+      const count = selectedIds.size;
+      $("selectedCount").textContent = String(count);
+      const remaining = PICKS_PER_VOTER - count;
+      $("selectionSub").textContent = remaining > 0 ? `${remaining}개 작품을 더 선택해 주세요` : "3개 선택 완료! 투표 버튼을 눌러주세요";
+      $("submitBtn").disabled = count !== PICKS_PER_VOTER || isSubmitting;
+    }
+
+    function renderResults(votesMap) {
+      const counts = {};
+      POEMS.forEach((p) => { counts[p.id] = 0; });
+      const allVoters = Object.values(votesMap);
+      let totalVotes = 0;
+      allVoters.forEach((picks) => {
+        if (Array.isArray(picks)) {
+          picks.forEach((id) => { if (counts[id] !== undefined) { counts[id] += 1; totalVotes += 1; } });
+        }
+      });
+
+      const ranked = POEMS.map((p) => ({ ...p, votes: counts[p.id] || 0 }))
+        .sort((a, b) => b.votes - a.votes || a.id - b.id);
+      const topVotes = ranked[0].votes;
+      const winners = ranked.filter((item) => item.votes === topVotes);
+
+      $("winnerKicker").textContent = winners.length > 1 ? `최종 공동 1위 (${winners.length}작품)` : "최종 1위";
+      $("winnerNames").textContent = winners.map((w) => `${w.id}. ${w.title}`).join(" · ");
+      $("winnerVotes").textContent = `총 ${topVotes}표 획득 (참여 ${allVoters.length}명 · 총 ${totalVotes}표)`;
+
+      let currentRank = 0, prevVotes = -1;
+      $("resultsList").innerHTML = ranked.map((item, idx) => {
+        if (item.votes !== prevVotes) { currentRank = idx + 1; prevVotes = item.votes; }
+        const pct = allVoters.length > 0 ? Math.round((item.votes / allVoters.length) * 100) : 0;
+        const rankClass = currentRank === 1 ? "r1" : currentRank === 2 ? "r2" : currentRank === 3 ? "r3" : "";
+        const rankLabel = currentRank === 1 ? "🥇 1위" : currentRank === 2 ? "🥈 2위" : currentRank === 3 ? "🥉 3위" : `${currentRank}위`;
+        return `
+          <article class="result-card ${currentRank === 1 ? "rank-1" : ""}">
+            <div class="result-top">
+              <div class="result-left">
+                <span class="rank-badge ${rankClass}">${rankLabel}</span>
+                <span class="poem-title">${item.id}. ${escapeHtml(item.title)}</span>
+              </div>
+              <span class="result-vote-num">${item.votes}표</span>
+            </div>
+            <div class="result-bar-track"><div class="result-bar-fill" style="width: ${pct}%"></div></div>
+            ${renderLinesHtml(item.lines)}
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderApp() {
+      const votesMap = pollData.votes || {};
+      const voterCount = Object.keys(votesMap).length;
+      const token = getOrCreateToken();
+      const hasVoted = Boolean(votesMap[token]);
+      const isComplete = voterCount >= MAX_VOTERS;
+
+      $("progressText").textContent = `${voterCount} / ${MAX_VOTERS}명`;
+      $("progressFill").style.width = `${Math.min(100, Math.round((voterCount / MAX_VOTERS) * 100))}%`;
+      $("progressFill").classList.toggle("complete", isComplete);
+      $("adminCount").textContent = String(voterCount);
+
+      if (isComplete) {
+        $("statusDot").classList.add("done");
+        $("statusBadgeText").textContent = "투표 마감 · 결과 공개";
+        $("statusHintText").textContent = "8명 모두 투표를 완료하여 최종 결과가 공개되었습니다.";
+      } else {
+        $("statusDot").classList.remove("done");
+        $("statusBadgeText").textContent = "투표 진행 중";
+        $("statusHintText").textContent = `앞으로 ${MAX_VOTERS - voterCount}명 더 투표하면 결과가 자동 공개됩니다.`;
+      }
+
+      $("loadingView").classList.add("hidden");
+      $("voteView").classList.add("hidden");
+      $("waitingView").classList.add("hidden");
+      $("resultsView").classList.add("hidden");
+      $("submitBar").classList.add("hidden");
+
+      if (isComplete) {
+        renderResults(votesMap);
+        $("resultsView").classList.remove("hidden");
+        stopPolling();
+        return;
+      }
+
+      if (hasVoted) {
+        const left = MAX_VOTERS - voterCount;
+        $("waitingDesc").innerHTML = `현재 <strong>${voterCount} / ${MAX_VOTERS}명</strong>이 투표를 마쳤습니다.<br />나머지 <strong>${left}명</strong>이 투표하면 결과가 자동으로 공개됩니다.`;
+        const myPicks = votesMap[token] || JSON.parse(localStorage.getItem(STORAGE_PICKS_KEY) || "[]");
+        const chips = myPicks.map((id) => POEMS.find((p) => p.id === id)).filter(Boolean)
+          .map((p) => `<span class="pick-chip">${p.id}. ${escapeHtml(p.title)}</span>`).join("");
+        $("myPicksList").innerHTML = chips;
+        $("myPicksBox").classList.toggle("hidden", !chips);
+        $("waitingView").classList.remove("hidden");
+        startPolling();
+        return;
+      }
+
+      renderVoteCards();
+      $("voteView").classList.remove("hidden");
+      $("submitBar").classList.remove("hidden");
+      startPolling();
+    }
+
+    async function refreshState(silent = true) {
+      try {
+        pollData = await fetchPollData();
+        renderApp();
+        if (!silent) showToast("최신 현황으로 업데이트했습니다.");
+      } catch (err) {
+        if (!silent) showToast("불러오기에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      }
+    }
+
+    function startPolling() {
+      if (pollTimer) return;
+      pollTimer = setInterval(() => {
+        if (!isSubmitting && document.visibilityState === "visible") refreshState(true);
+      }, 5000);
+    }
+
+    function stopPolling() {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+
+    async function submitVote() {
+      if (isSubmitting || selectedIds.size !== PICKS_PER_VOTER) return;
+      isSubmitting = true;
+      const btn = $("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "제출 중...";
+      const token = getOrCreateToken();
+      const picks = Array.from(selectedIds).sort((a, b) => a - b);
+
+      try {
+        let saved = false;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const latest = await fetchPollData();
+          const votes = latest.votes || {};
+          if (Object.keys(votes).length >= MAX_VOTERS && !votes[token]) {
+            pollData = latest;
+            showToast("이미 8명 투표가 완료되어 결과를 공개합니다!");
+            renderApp();
+            return;
+          }
+          votes[token] = picks;
+          await savePollData({ votes });
+          await new Promise((r) => setTimeout(r, 250));
+          const verify = await fetchPollData();
+          if (verify.votes && verify.votes[token]) {
+            pollData = verify;
+            saved = true;
+            break;
+          }
+        }
+        if (!saved) throw new Error("저장 확인에 실패했습니다.");
+        localStorage.setItem(STORAGE_PICKS_KEY, JSON.stringify(picks));
+        showToast("투표가 완료되었습니다!");
+        renderApp();
+      } catch (err) {
+        showToast("투표 저장 중 오류가 발생했습니다. 다시 시도해 주세요.");
+        btn.disabled = false;
+        btn.textContent = "투표 완료";
+      } finally {
+        isSubmitting = false;
+        if (btn.textContent === "제출 중...") btn.textContent = "투표 완료";
+      }
+    }
+
+    if (new URLSearchParams(window.location.search).get("admin") === "1") {
+      $("adminBar").classList.add("visible");
+      $("adminResetBtn").addEventListener("click", async () => {
+        if (!confirm("정말 모든 투표 기록을 0명으로 초기화할까요?")) return;
+        try {
+          await savePollData({ votes: {} });
+          localStorage.removeItem(STORAGE_PICKS_KEY);
+          selectedIds.clear();
+          showToast("투표가 초기화되었습니다.");
+          await refreshState(true);
+        } catch (err) {
+          showToast("초기화에 실패했습니다.");
+        }
+      });
+    }
+
+    $("submitBtn").addEventListener("click", submitVote);
+    $("refreshBtn").addEventListener("click", () => refreshState(false));
+    refreshState(true);
+  </script>
+</body>
+</html>
